@@ -86,11 +86,11 @@ class DiscreteHMM:
             gamma = alpha * beta
             gamma /= gamma.sum(axis=1, keepdims=True) + EPS          # P(state_t | all data)
             pi_new += gamma[0]
-            for t in range(len(obs) - 1):
-                # xi[i,j] = P(state_t = i and state_t+1 = j | all data)
-                xi = alpha[t][:, None] * self.A * (self.B[:, obs[t + 1]] * beta[t + 1])[None, :]
-                xi /= xi.sum() + EPS
-                A_num += xi
+            # vectorised xi[t,i,j] = P(state_t = i and state_t+1 = j | all data)
+            xi = (alpha[:-1, :, None] * self.A[None, :, :]
+                  * (self.B[:, obs[1:]].T * beta[1:])[:, None, :])
+            xi /= xi.sum(axis=(1, 2), keepdims=True) + EPS
+            A_num += xi.sum(axis=0)
             A_den += gamma[:-1].sum(axis=0)
             for k in range(self.M):
                 B_num[:, k] += gamma[obs == k].sum(axis=0)           # count of state i emitting symbol k
@@ -164,7 +164,7 @@ class DiscreteHMM:
 
     
     # saving / loading for artifacts/hmm_params.json
-    
+    def to_dict(self):
         return {"pi": self.pi.tolist(), "A": self.A.tolist(), "B": self.B.tolist()}
 
     @classmethod
