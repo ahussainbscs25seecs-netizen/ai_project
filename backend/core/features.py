@@ -343,7 +343,7 @@ def make_labels(df: pd.DataFrame, edges: dict, horizon: int = LABEL_HORIZON) -> 
     (edges["label_thresh"], learned from training data), else "Down".
     The last `horizon` rows have no known outcome and are dropped.
 
-    NOTE: for the caller: horizon-day labels overlap, so leave a gap of `horizon`
+    NOTE for the caller: horizon-day labels overlap, so leave a gap of `horizon`
     days between the last training row and the first validation/test row
     (see train_index_with_embargo).
     """
@@ -412,7 +412,7 @@ if __name__ == "__main__":
     print(ev.tail(3))
     print("labels:", lab.value_counts().to_dict(), " rows:", len(lab))
 
-    # checks 
+    #checks 
     # 1. no look-ahead: indicators on truncated data equal those on full data
     cut = raw.iloc[:700]
     f_cut, f_full = add_indicators(cut), add_indicators(raw)
