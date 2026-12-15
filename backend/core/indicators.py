@@ -36,7 +36,7 @@ class TechnicalIndicators:
             gain = (delta.where(delta > 0, 0)).rolling(window=period, min_periods=1).mean()
             loss = (-delta.where(delta < 0, 0)).rolling(window=period, min_periods=1).mean()
 
-            # Replace zero losses with NaN to avoid dividing by zero.
+            # Replaces zero losses with NaN to avoid dividing by zero.
             rs = gain / loss.replace(0, np.nan)
             rsi = 100 - (100 / (1 + rs))
 
@@ -109,7 +109,7 @@ class TechnicalIndicators:
             df['MACD_Signal'] = signal
             df['MACD_Hist'] = hist
 
-            # Fill any remaining gaps in the data.
+            # Fills any remaining gaps in the data.
             df = df.ffill().bfill()
 
             indicator_cols = ['SMA_5', 'SMA_20', 'EMA_12', 'EMA_26', 'RSI', 'MACD', 'MACD_Signal', 'MACD_Hist']

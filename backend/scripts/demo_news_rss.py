@@ -1,6 +1,6 @@
 """
 Quick Demo: Fetching Google News RSS and Converting to JSON
-This script shows exactly how our project handles news feeds
+This script shows exactly how your project handles news feeds
 """
 
 import feedparser
@@ -12,22 +12,22 @@ def fetch_google_news_rss(ticker):
     print(f"\n{'='*60}")
     print(f"📰 Fetching News for: {ticker}")
     print(f"{'='*60}\n")
-    
+
     search_query = f"{ticker} Pakistan stock"
     google_news_url = f"https://news.google.com/rss/search?q={search_query.replace(' ', '+')}&hl=en-PK&gl=PK&ceid=PK:en"
 
     print(f"🔗 RSS URL: {google_news_url}\n")
 
     print("⏳ Fetching RSS feed...")
-    # Download and parse the RSS feed into Python objects.
+    # Downloads and parses the RSS feed into Python objects.
     feed = feedparser.parse(google_news_url)
 
     print(f"✅ Fetched {len(feed.entries)} entries from RSS\n")
 
     news_items = []
-    # Keep only the first five entries.
+    # Keeps only the first five entries.
     for entry in feed.entries[:5]:
-        # Skip Google's placeholder entries that say the feed is unavailable.
+        # Skips Google's placeholder entries that say the feed is unavailable.
         if 'this feed is not available' in entry.title.lower():
             print(f"⚠️  Skipped error entry: {entry.title}")
             continue
@@ -46,7 +46,7 @@ def fetch_google_news_rss(ticker):
     print("📋 CLEAN JSON OUTPUT (No Raw XML!)")
     print(f"{'='*60}\n")
 
-    # Package the cleaned news items as a JSON-ready dictionary.
+    # Packages the cleaned news items as a JSON-ready dictionary.
     json_output = {
         'success': True,
         'ticker': ticker,

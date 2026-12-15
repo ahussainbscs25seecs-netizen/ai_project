@@ -1,11 +1,11 @@
-// Use the local backend on localhost and the Render server everywhere else.
+// Uses the local backend on localhost and the Render server everywhere else.
 const API_BASE_URL =
   window.location.hostname === "localhost" ||
   window.location.hostname === "127.0.0.1"
     ? "http://localhost:5000/api"
     : "https://psx-expertadvisor-api.onrender.com/api";
 
-// Hold the current page, selected stock, period, filter, risk level and charts.
+// Holds the current page, selected stock, period, filter, risk level and charts.
 const state = {
   currentPage: "dashboard",
   selectedStock: null,
@@ -104,7 +104,7 @@ function setupEventListeners() {
 }
 
 
-// Send a request to the backend and show an error message if it fails.
+// Sends a request to the backend and shows an error message if it fails.
 async function apiCall(endpoint, options = {}) {
   try {
     const response = await axios({
@@ -139,7 +139,7 @@ async function loadStocksList() {
 }
 
 
-// Scan the market and show the buy, sell and hold counts and the top movers.
+// Scans the market and shows the buy, sell and hold counts and the top movers.
 async function loadDashboard() {
   showLoading("marketOverviewLoading");
   hideElement("marketOverviewContent");
@@ -670,7 +670,7 @@ function createMACDChart(chartData) {
 }
 
 
-// Send the budget and risk level to the backend and show the portfolio.
+// Sends the budget and risk level to the backend and shows the portfolio.
 async function generatePortfolio() {
   const budget = parseFloat(document.getElementById("budgetInput").value);
 
@@ -776,7 +776,7 @@ function displayPortfolio(data) {
 }
 
 
-// Run a market scan and animate the progress bar while waiting.
+// Runs a market scan and animates the progress bar while waiting.
 async function scanMarket() {
   showElement("scanProgress");
   hideElement("scanResults");

@@ -17,7 +17,7 @@ class StockDataFetcher:
         """Try fetching data with different ticker formats - ALWAYS include today"""
         base_ticker = ticker.split('.')[0].upper()
 
-        # End one day ahead so today's prices are included.
+        # Ends one day ahead so today's prices are included.
         end_date = datetime.now() + timedelta(days=1)
 
         period_days = {
@@ -27,7 +27,7 @@ class StockDataFetcher:
         days = period_days.get(period, 370)
         start_date = end_date - timedelta(days=days)
 
-        # Try each ticker format until one returns data.
+        # Tries each ticker format until one returns data.
         for suffix in self.psx_suffixes:
             try:
                 full_ticker = f"{base_ticker}{suffix}"
@@ -84,7 +84,7 @@ class StockDataFetcher:
                     if is_valid:
                         df = self._clean_data(df)
 
-                        # On the first attempt, merge in the latest five days of prices.
+                        # On the first attempt, merges in the latest five days of prices.
                         if attempt == 0:
                             try:
                                 stock = yf.Ticker(successful_ticker)
@@ -105,7 +105,7 @@ class StockDataFetcher:
                         return None, validation_error
 
                 if attempt < self.max_retries - 1:
-                    # Wait a little longer after each failed attempt.
+                    # Waits a little longer after each failed attempt.
                     time.sleep(self.retry_delay * (attempt + 1))
                     continue
                 else:
@@ -123,7 +123,7 @@ class StockDataFetcher:
     def _clean_data(self, df):
         """Clean and prepare data for analysis"""
         df = df.dropna(how='all')
-        # Fill missing values forward, then backward.
+        # Fills missing values forward, then backward.
         df = df.ffill().bfill()
 
         if not isinstance(df.index, pd.DatetimeIndex):

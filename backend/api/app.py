@@ -6,7 +6,7 @@ import concurrent.futures
 import time
 import pandas as pd
 
-# Add the backend folder to the import path so the core package can be found.
+# Adds the backend folder to the import path so the core package can be found.
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.data_fetcher import StockDataFetcher
@@ -36,7 +36,7 @@ def analyze_single_stock_safe(ticker):
     try:
         data, error = fetcher.get_stock_data(ticker, '6mo')
 
-        # Skip stocks whose data could not be fetched.
+        # Skips stocks whose data could not be fetched.
         if error or data is None or data.empty:
             return None
 
@@ -101,7 +101,7 @@ def get_stock_analysis(ticker):
     try:
         requested_period = request.args.get('period', '3mo')
 
-        # Fetch one year of data unless a longer period is requested.
+        # Fetches one year of data unless a longer period is requested.
         fetch_period = '1y'
         if requested_period in ['2y', '5y', 'max']:
             fetch_period = requested_period
@@ -116,7 +116,7 @@ def get_stock_analysis(ticker):
 
         data = TechnicalIndicators.add_all_indicators(data)
 
-        # Map each period to its number of trading days.
+        # Maps each period to its number of trading days.
         days_map = {'1mo': 22, '3mo': 66, '6mo': 132, '1y': 252, '2y': 504, '5y': 1260}
         display_days = days_map.get(requested_period, 66)
 
@@ -215,7 +215,7 @@ def generate_portfolio():
         budget = float(data['budget'])
         risk_level = data.get('risk_level', 'moderate').lower()
 
-        # Reject budgets below the PKR 1,000 minimum.
+        # Rejects budgets below the PKR 1,000 minimum.
         if budget < 1000:
             return jsonify({
                 'success': False,
@@ -247,7 +247,7 @@ def market_scan():
 
         results = []
 
-        # Analyze up to ten stocks at the same time.
+        # Analyzes up to ten stocks at the same time.
         with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
             future_to_ticker = {executor.submit(analyze_single_stock_safe, ticker): ticker for ticker in ALL_PSX_STOCKS}
 
