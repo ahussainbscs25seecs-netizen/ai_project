@@ -1,15 +1,11 @@
-// ============================================================================
-// PSX Stock Advisor - JavaScript Application
-// ============================================================================
-
-// Configuration
+// Use the local backend on localhost and the Render server everywhere else.
 const API_BASE_URL =
   window.location.hostname === "localhost" ||
   window.location.hostname === "127.0.0.1"
     ? "http://localhost:5000/api"
     : "https://psx-expertadvisor-api.onrender.com/api";
 
-// State Management
+// Hold the current page, selected stock, period, filter, risk level and charts.
 const state = {
   currentPage: "dashboard",
   selectedStock: null,
@@ -23,9 +19,6 @@ const state = {
   },
 };
 
-// ============================================================================
-// Initialization
-// ============================================================================
 
 document.addEventListener("DOMContentLoaded", () => {
   initializeApp();
@@ -38,9 +31,6 @@ async function initializeApp() {
   loadDashboard();
 }
 
-// ============================================================================
-// Navigation
-// ============================================================================
 
 function setupNavigation() {
   const navLinks = document.querySelectorAll(".nav-link");
@@ -55,7 +45,6 @@ function setupNavigation() {
 }
 
 function switchPage(pageName) {
-  // Update nav links
   document.querySelectorAll(".nav-link").forEach((link) => {
     link.classList.remove("active");
     if (link.dataset.page === pageName) {
@@ -63,7 +52,6 @@ function switchPage(pageName) {
     }
   });
 
-  // Update pages
   document.querySelectorAll(".page").forEach((page) => {
     page.classList.remove("active");
   });
@@ -71,26 +59,19 @@ function switchPage(pageName) {
   document.getElementById(`${pageName}-page`).classList.add("active");
   state.currentPage = pageName;
 
-  // Load page data
   if (pageName === "dashboard") {
     loadDashboard();
   }
 }
 
-// ============================================================================
-// Event Listeners
-// ============================================================================
 
 function setupEventListeners() {
-  // Analyze button
   document.getElementById("analyzeBtn").addEventListener("click", analyzeStock);
 
-  // Generate portfolio button
   document
     .getElementById("generatePortfolioBtn")
     .addEventListener("click", generatePortfolio);
 
-  // Risk selector
   document.querySelectorAll(".risk-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document
@@ -101,10 +82,8 @@ function setupEventListeners() {
     });
   });
 
-  // Scan button
   document.getElementById("scanBtn").addEventListener("click", scanMarket);
 
-  // Filter buttons
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document
@@ -115,7 +94,6 @@ function setupEventListeners() {
     });
   });
 
-  // Refresh button
   document.getElementById("refreshBtn").addEventListener("click", () => {
     if (state.currentPage === "dashboard") {
       loadDashboard();
@@ -125,10 +103,8 @@ function setupEventListeners() {
   });
 }
 
-// ============================================================================
-// API Functions
-// ============================================================================
 
+// Send a request to the backend and show an error message if it fails.
 async function apiCall(endpoint, options = {}) {
   try {
     const response = await axios({
@@ -162,16 +138,13 @@ async function loadStocksList() {
   }
 }
 
-// ============================================================================
-// Dashboard
-// ============================================================================
 
+// Scan the market and show the buy, sell and hold counts and the top movers.
 async function loadDashboard() {
   showLoading("marketOverviewLoading");
   hideElement("marketOverviewContent");
 
   try {
-    // Quick scan to get signals
     const scanData = await apiCall("/market-scan?type=all");
 
     if (scanData.success) {
@@ -189,7 +162,6 @@ async function loadDashboard() {
       document.getElementById("sellSignals").textContent = sellSignals;
       document.getElementById("holdSignals").textContent = holdSignals;
 
-      // Show top movers
       displayTopMovers(scanData.results);
     }
 
@@ -258,9 +230,6 @@ function displayTopMovers(stocks) {
   });
 }
 
-// ============================================================================
-// Stock Analysis
-// ============================================================================
 
 async function analyzeStock() {
   const ticker = document.getElementById("stockSelect").value;
@@ -297,7 +266,6 @@ async function analyzeStockByTicker(ticker) {
 }
 
 function displayAnalysis(data) {
-  // Trading Signal
   const signalDiv = document.getElementById("tradingSignal");
   const decision = data.analysis.decision;
   signalDiv.className = `trading-signal signal-${decision.toLowerCase()}`;
@@ -309,7 +277,6 @@ function displayAnalysis(data) {
       : '<path d="M5 12h14"/>';
   signalDiv.innerHTML = `<svg class="trading-signal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${signalPaths}</svg><span>STRONG ${decision} SIGNAL</span>`;
 
-  // Metrics
   document.getElementById(
     "metricPrice"
   ).textContent = `PKR ${data.price.current.toFixed(2)}`;
@@ -332,7 +299,6 @@ function displayAnalysis(data) {
   document.getElementById("metricVolume").textContent =
     new Intl.NumberFormat().format(data.price.volume);
 
-  // Signals
   const signalsList = document.getElementById("signalsList");
   signalsList.innerHTML = "";
 
@@ -352,12 +318,10 @@ function displayAnalysis(data) {
     signalsList.appendChild(div);
   });
 
-  // Charts
   createPriceChart(data.chart_data);
   createRSIChart(data.chart_data);
   createMACDChart(data.chart_data);
 
-  // Display News
   displayStockNews(data.ticker, data.news);
 }
 
@@ -369,12 +333,10 @@ function displayStockNews(ticker, newsData) {
   newsContainer.innerHTML = "";
 
   if (newsData && newsData.length > 0) {
-    // Filter out invalid news items
     const validNews = newsData.filter((item) => {
       const title = (item.title || "").toLowerCase();
       const summary = (item.summary || "").toLowerCase();
 
-      // Skip XML/RSS artifacts
       if (
         title.includes("ispermalink") ||
         title.includes("<item>") ||
@@ -397,7 +359,6 @@ function displayStockNews(ticker, newsData) {
         const newsItem = document.createElement("div");
         newsItem.className = "news-item";
 
-        // Deep clean summary
         let cleanSummary = (item.summary || item.title)
           .replace(/<[^>]+>/g, "")
           .replace(/&nbsp;/g, " ")
@@ -410,7 +371,6 @@ function displayStockNews(ticker, newsData) {
           .replace(/\s+/g, " ")
           .trim();
 
-        // Clean title
         let cleanTitle = (item.title || "")
           .replace(/<[^>]+>/g, "")
           .replace(/&nbsp;/g, " ")
@@ -418,7 +378,6 @@ function displayStockNews(ticker, newsData) {
           .replace(/\s+/g, " ")
           .trim();
 
-        // Skip if cleaned content is too short
         if (cleanSummary.length < 20) return;
 
         newsItem.innerHTML = `
@@ -436,7 +395,6 @@ function displayStockNews(ticker, newsData) {
         newsContainer.appendChild(newsItem);
       });
 
-      // If no valid items were actually added
       if (newsContainer.children.length === 0) {
         newsContainer.innerHTML = `
                     <p style="color: var(--text-secondary); text-align: center; padding: 2rem;">
@@ -463,7 +421,6 @@ function displayStockNews(ticker, newsData) {
 function createPriceChart(chartData) {
   const ctx = document.getElementById("priceChart").getContext("2d");
 
-  // Destroy existing chart
   if (state.charts.price) {
     state.charts.price.destroy();
   }
@@ -712,10 +669,8 @@ function createMACDChart(chartData) {
   });
 }
 
-// ============================================================================
-// Portfolio Builder
-// ============================================================================
 
+// Send the budget and risk level to the backend and show the portfolio.
 async function generatePortfolio() {
   const budget = parseFloat(document.getElementById("budgetInput").value);
 
@@ -750,7 +705,6 @@ async function generatePortfolio() {
 }
 
 function displayPortfolio(data) {
-  // Summary
   document.getElementById(
     "summaryBudget"
   ).textContent = `PKR ${new Intl.NumberFormat().format(
@@ -769,7 +723,6 @@ function displayPortfolio(data) {
   document.getElementById("summaryStocks").textContent =
     data.summary.num_stocks;
 
-  // Stock allocations
   const container = document.getElementById("stockAllocations");
   container.innerHTML = "";
 
@@ -822,10 +775,8 @@ function displayPortfolio(data) {
   });
 }
 
-// ============================================================================
-// Market Scanner
-// ============================================================================
 
+// Run a market scan and animate the progress bar while waiting.
 async function scanMarket() {
   showElement("scanProgress");
   hideElement("scanResults");
@@ -834,7 +785,6 @@ async function scanMarket() {
   document.getElementById("progressText").textContent = "Scanning market...";
 
   try {
-    // Simulate progress
     let progress = 0;
     const progressInterval = setInterval(() => {
       progress += 5;
@@ -862,7 +812,6 @@ async function scanMarket() {
 function displayScanResults(results) {
   document.getElementById("resultsCount").textContent = results.length;
 
-  // Clear lists
   const buyList = document.getElementById("buyList");
   const sellList = document.getElementById("sellList");
   const holdList = document.getElementById("holdList");
@@ -890,7 +839,6 @@ function displayScanResults(results) {
     }
   });
 
-  // Update counts
   document.getElementById("buyCount").textContent = buyCount;
   document.getElementById("sellCount").textContent = sellCount;
   document.getElementById("holdCount").textContent = holdCount;
@@ -922,9 +870,6 @@ function createScannerCard(stock) {
   return card;
 }
 
-// ============================================================================
-// Utility Functions
-// ============================================================================
 
 function showLoading(elementId) {
   document.getElementById(elementId).style.display = "flex";
@@ -958,6 +903,5 @@ function showToast(message, type = "info") {
   }, 3000);
 }
 
-// Make functions globally available
 window.switchPage = switchPage;
 window.analyzeStockByTicker = analyzeStockByTicker;
