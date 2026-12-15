@@ -108,10 +108,18 @@ class TechnicalIndicators:
             df['MACD'] = macd
             df['MACD_Signal'] = signal
             df['MACD_Hist'] = hist
+<<<<<<< HEAD
 
             # Fills any remaining gaps in the data.
             df = df.ffill().bfill()
 
+=======
+            
+            # Fill any remaining NaN values with forward fill then backward fill
+            df = df.ffill().bfill()
+            
+            # If still NaN, fill with 0 for indicators
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
             indicator_cols = ['SMA_5', 'SMA_20', 'EMA_12', 'EMA_26', 'RSI', 'MACD', 'MACD_Signal', 'MACD_Hist']
             for col in indicator_cols:
                 if col in df.columns:

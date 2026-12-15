@@ -123,9 +123,14 @@ class StockDataFetcher:
     def _clean_data(self, df):
         """Clean and prepare data for analysis"""
         df = df.dropna(how='all')
+<<<<<<< HEAD
         # Fills missing values forward, then backward.
         df = df.ffill().bfill()
 
+=======
+        df = df.ffill().bfill()
+        
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
         if not isinstance(df.index, pd.DatetimeIndex):
             df.index = pd.to_datetime(df.index)
 

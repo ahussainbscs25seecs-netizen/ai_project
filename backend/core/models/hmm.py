@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # backend/core/models/hmm.py
 # Discrete Hidden Markov Model written from scratch (numpy only).
 #
@@ -7,6 +8,8 @@
 #   pi[i]   = P(first state is i)
 #   A[i,j]  = P(next state is j | current state is i)
 #   B[i,k]  = P(we see symbol k | state is i)
+=======
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 
 import numpy as np
 

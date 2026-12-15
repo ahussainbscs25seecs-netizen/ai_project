@@ -107,7 +107,7 @@
                     </div>
                     <div class="stat-content">
                         <span class="stat-label">Total Stocks</span>
-                        <span class="stat-value" id="totalStocks">40</span>
+                        <span class="stat-value" id="totalStocks">--</span>
                     </div>
                 </div>
 
@@ -151,6 +151,7 @@
                         <span class="stat-value" id="holdSignals">--</span>
                     </div>
                 </div>
+
             </div>
 
             <div class="dashboard-content">
@@ -220,6 +221,11 @@
                         <p>Loading market data...</p>
                     </div>
                     <div id="marketOverviewContent" style="display: none;">
+                        <div class="dash-charts">
+                            <div class="chart-panel"><h3>Signal Distribution</h3><canvas id="signalDistChart"></canvas></div>
+                            <div class="chart-panel"><h3>Highest P(Up), next 5 days</h3><canvas id="topPupChart"></canvas>
+                                <p id="topPupNote" class="chart-note"></p></div>
+                        </div>
                         <div id="topMoversContainer"></div>
                     </div>
                 </div>
@@ -278,7 +284,7 @@
                     </div>
 
                     <div class="metric-card">
-                        <span class="metric-label">Confidence</span>
+                        <span class="metric-label">P(Up) next 5 days</span>
                         <span class="metric-value" id="metricConfidence">--</span>
                     </div>
 
@@ -313,9 +319,20 @@
                     </div>
                 </div>
 
+                <!-- AI Model Insight (HMM + Bayes + CSP) -->
+                <div class="signals-panel insight-panel">
+                    <h3>AI Model Insight <small class="insight-sub">HMM regime · Bayes net · CSP trust check</small></h3>
+                    <div id="insightMetrics" class="insight-grid"></div>
+                    <div class="insight-charts">
+                        <div class="chart-panel"><h3>Regime belief (HMM)</h3><canvas id="regimeChart"></canvas></div>
+                        <div class="chart-panel"><h3>Why: evidence pushing Up / Down</h3><canvas id="whyChart"></canvas></div>
+                    </div>
+                    <div id="trustPanel" class="trust-panel"></div>
+                </div>
+
                 <!-- Technical Signals -->
                 <div class="signals-panel">
-                    <h3>Technical Signals</h3>
+                    <h3>Model Reasoning</h3>
                     <div id="signalsList" class="signals-list"></div>
                 </div>
 
@@ -333,7 +350,7 @@
         <div id="portfolio-page" class="page">
             <div class="page-header">
                 <h1>AI-Powered Portfolio Builder</h1>
-                <p>Let AI select the best stocks with strong buy signals for you</p>
+                <p>Probabilistic stock selection (CSP) and weights by linear programming, sized to your risk tolerance</p>
             </div>
 
             <div class="portfolio-builder-card">
@@ -357,7 +374,7 @@
                                     </svg>
                                 </span>
                                 <strong>Conservative</strong>
-                                <small>Low risk, 5-7 stocks</small>
+                                <small>Up to 7 stocks · max 20% each · more cash</small>
                             </button>
                             <button class="risk-btn active" data-risk="moderate">
                                 <span class="risk-icon">
@@ -371,7 +388,7 @@
                                     </svg>
                                 </span>
                                 <strong>Moderate</strong>
-                                <small>Medium risk, 4-5 stocks</small>
+                                <small>Up to 5 stocks · max 30% each</small>
                             </button>
                             <button class="risk-btn" data-risk="aggressive">
                                 <span class="risk-icon">
@@ -384,7 +401,7 @@
                                     </svg>
                                 </span>
                                 <strong>Aggressive</strong>
-                                <small>High risk, 3-4 stocks</small>
+                                <small>Up to 4 stocks · max 45% each · fully invested</small>
                             </button>
                         </div>
                     </div>
@@ -398,6 +415,8 @@
                     Generate Smart Portfolio
                 </button>
             </div>
+
+            <div id="portfolioNotice" class="portfolio-disclaimer" style="display: none;"></div>
 
             <div id="portfolioLoading" class="loading-state" style="display: none;">
                 <div class="spinner"></div>
@@ -427,6 +446,7 @@
                             <span class="summary-value" id="summaryStocks">--</span>
                         </div>
                     </div>
+                    <div id="portfolioExtras" class="portfolio-extras"></div>
                 </div>
 
                 <!-- Stock Allocations -->
@@ -441,8 +461,8 @@
                         <circle cx="12" cy="12" r="9" />
                         <path d="M12 8h.01M11 12h1v4h1" />
                     </svg>
-                    <span><strong>Disclaimer:</strong> This is an AI-generated recommendation based on technical
-                        analysis. Always do your own research and consult with financial advisors before
+                    <span><strong>Disclaimer:</strong> This is an educational, probabilistic model output (not financial advice).
+                        p_up = 0.66 means about 66 of 100 similar past days went up, not a guarantee. Always do your own research and consult with financial advisors before
                         investing.</span>
                 </div>
             </div>
@@ -470,6 +490,7 @@
                         </svg>
                         Sell Signals
                     </button>
+                    <button class="filter-btn" data-filter="hold">Hold</button>
                 </div>
 
                 <button class="scan-btn" id="scanBtn">
@@ -500,7 +521,7 @@
                                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M3 17l6-6 4 4 8-8" />
                                     <path d="M17 7h4v4" />
-                                </svg>Strong Buy</h3>
+                                </svg>Buy</h3>
                             <span class="count-badge" id="buyCount">0</span>
                         </div>
                         <div class="stock-list" id="buyList"></div>
@@ -512,7 +533,7 @@
                                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M3 7l6 6 4-4 8 8" />
                                     <path d="M17 17h4v-4" />
-                                </svg>Strong Sell</h3>
+                                </svg>Sell</h3>
                             <span class="count-badge" id="sellCount">0</span>
                         </div>
                         <div class="stock-list" id="sellList"></div>
@@ -523,11 +544,12 @@
                             <h3><svg class="column-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M5 12h14" />
-                                </svg>Hold / Neutral</h3>
+                                </svg>Hold</h3>
                             <span class="count-badge" id="holdCount">0</span>
                         </div>
                         <div class="stock-list" id="holdList"></div>
                     </div>
+
                 </div>
             </div>
         </div>
@@ -538,6 +560,7 @@
 
     <!-- App Script -->
     <script src="app.js"></script>
+    <script src="insights.js"></script>
 </body>
 
 </html>

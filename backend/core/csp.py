@@ -25,6 +25,7 @@ def regime_stability(path, window=None):
     return switches, run
 
 
+<<<<<<< HEAD
 def check_stock(n, n_rows, switches, run, p_up=None, min_p_up=0.0):
     """Returns (passed, reasons). Every failed rule adds a plain-language reason."""
     reasons = []
@@ -36,11 +37,26 @@ def check_stock(n, n_rows, switches, run, p_up=None, min_p_up=0.0):
         reasons.append(f"Regime unstable: {switches} switches in last {config.REGIME_WINDOW} days")
     if run < config.REGIME_MIN_RUN:
         reasons.append(f"Regime only held {run} day(s) (need {config.REGIME_MIN_RUN})")
+=======
+def check_stock(n, n_rows, switches, run, min_n, regime_max_switches,
+                regime_min_run, p_up=None, min_p_up=0.0):
+    """Returns (passed, reasons). Every failed rule adds a plain-language reason."""
+    reasons = []
+    if n_rows < config.CSP_MIN_ROWS:
+        reasons.append(f"Only {n_rows} rows of history (need {config.CSP_MIN_ROWS})")
+    if n < min_n:
+        reasons.append(f"Only {n} similar past days (need {min_n})")
+    if switches > regime_max_switches:
+        reasons.append(f"Regime unstable: {switches} switches in last {config.REGIME_WINDOW} days")
+    if run < regime_min_run:
+        reasons.append(f"Regime only held {run} day(s) (need {regime_min_run})")
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
     if p_up is not None and p_up < min_p_up:
         reasons.append(f"P(up) {p_up:.0%} below minimum {min_p_up:.0%}")
     return (len(reasons) == 0), reasons
 
 
+<<<<<<< HEAD
 def eligible(report, profile):
     """Portfolio-level eligibility of one analysed stock for a risk profile."""
     r = report
@@ -51,6 +67,26 @@ def eligible(report, profile):
     if profile.get("avoid_bear") and r["regime"] in ("Bear", "Uncertain"):
         return False
     return True
+=======
+def eligibility_reasons(report, profile):
+    """Return portfolio-level rules a report does not satisfy."""
+    r = report
+    reasons = []
+    if r["signal"] not in profile["signals"]:
+        reasons.append(f"Signal {r['signal']} is not allowed for this risk profile")
+    if r["mu"] <= 0:
+        reasons.append("Expected return is not positive")
+    if r["p_up"] < profile["min_p_up"]:
+        reasons.append(f"P(up) {r['p_up']:.0%} is below {profile['min_p_up']:.0%}")
+    if profile.get("avoid_bear") and r["regime"] in ("Bear", "Uncertain"):
+        reasons.append(f"{r['regime']} regime is not allowed for this risk profile")
+    return reasons
+
+
+def eligible(report, profile):
+    """Portfolio-level eligibility of one analysed stock for a risk profile."""
+    return not eligibility_reasons(report, profile)
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 
 
 def select_portfolio(candidates, max_names, per_sector):

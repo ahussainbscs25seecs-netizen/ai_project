@@ -28,9 +28,15 @@ from .models.hmm import DiscreteHMM
 _BEARISH_FIRST = list(config.REGIME_NAMES)
 
 
+<<<<<<< HEAD
 
 # helpers
 
+=======
+# --------------------------------------------------------------------------
+# helpers
+# --------------------------------------------------------------------------
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def regime_series(hmm, obs, dates):
     """FORWARD FILTER only (uses data up to day t), never smoothing -> no leakage."""
     beliefs = hmm.filter(obs)
@@ -95,7 +101,11 @@ def _snapshot(enriched):
     }
 
 
+<<<<<<< HEAD
 
+=======
+# --------------------------------------------------------------------------
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 class ProbEngine:
     def __init__(self, fetcher=None):
         if fetcher is None:
@@ -105,7 +115,11 @@ class ProbEngine:
         self._cache, self._art, self._locks = {}, {}, {}
         os.makedirs(config.ARTIFACT_DIR, exist_ok=True)
 
+<<<<<<< HEAD
     #  artifacts 
+=======
+    # ---------------- artifacts ----------------
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
     def _path(self, ticker):
         return os.path.join(config.ARTIFACT_DIR, f"{ticker.upper()}.pkl")
 
@@ -128,7 +142,11 @@ class ProbEngine:
     def has_model(self, ticker):
         return os.path.exists(self._path(ticker))
 
+<<<<<<< HEAD
     # training
+=======
+    # ---------------- training ----------------
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
     def train(self, ticker, df=None):
         t = ticker.upper()
         lock = self._locks.setdefault(t, threading.Lock())
@@ -166,7 +184,11 @@ class ProbEngine:
             }
             return art["meta"]
 
+<<<<<<< HEAD
     #prediction 
+=======
+    # ---------------- prediction ----------------
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
     def analyze(self, ticker, df=None, auto_train=False, use_cache=True,
                 risk_level="moderate"):
         """Full report for one stock. Returns None only if no price data at all."""
@@ -234,7 +256,11 @@ class ProbEngine:
         return rep
 
     def _stub(self, t, snap, reasons):
+<<<<<<< HEAD
         rep = {"ticker": t, "signal": thresholds.NO_SIGNAL, "horizon": config.HORIZON,
+=======
+        rep = {"ticker": t, "signal": thresholds.HOLD, "horizon": config.HORIZON,
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
                "p_up": 0.5, "mu": 0.0, "sigma": 0.0, "n": 0, "strength": 0.0, "confidence": 50.0,
                "regime": "Unknown", "regime_belief": 0.0, "regime_probs": {}, "regime_switches": 0,
                "regime_run": 0, "csp_pass": False, "reasons": reasons, "warnings": [],
@@ -242,7 +268,11 @@ class ProbEngine:
         rep["signals"] = explainer.build_signals(rep)
         return rep
 
+<<<<<<< HEAD
     # many stocks 
+=======
+    # ---------------- many stocks ----------------
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
     def scan(self, tickers, workers=None, risk_level="moderate"):
         def one(t):
             try:

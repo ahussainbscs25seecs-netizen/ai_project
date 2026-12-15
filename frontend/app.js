@@ -11,6 +11,7 @@ const state = {
   selectedStock: null,
   selectedPeriod: "3mo",
   currentFilter: "all",
+  scanResults: null,
   selectedRisk: "moderate",
   charts: {
     price: null,
@@ -91,6 +92,9 @@ function setupEventListeners() {
         .forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.currentFilter = btn.dataset.filter;
+      if (state.scanResults !== null) {
+        displayScanResults(state.scanResults);
+      }
     });
   });
 
@@ -148,6 +152,8 @@ async function loadDashboard() {
     const scanData = await apiCall("/market-scan?type=all");
 
     if (scanData.success) {
+      document.getElementById("totalStocks").textContent =
+        scanData.results.length;
       const buySignals = scanData.results.filter(
         (r) => r.signal === "BUY"
       ).length;
@@ -161,6 +167,7 @@ async function loadDashboard() {
       document.getElementById("buySignals").textContent = buySignals;
       document.getElementById("sellSignals").textContent = sellSignals;
       document.getElementById("holdSignals").textContent = holdSignals;
+      renderDashboardCharts(scanData.results);
 
       displayTopMovers(scanData.results);
     }
@@ -194,9 +201,9 @@ function displayTopMovers(stocks) {
     card.innerHTML = `
             <div class="allocation-header">
                 <span class="allocation-ticker">${stock.ticker}</span>
-                <span class="signal-badge signal-badge-${stock.signal.toLowerCase()}">${
+                <span class="signal-badge signal-badge-${sigCls(stock.signal)}">${sigLabel(
       stock.signal
-    }</span>
+    )}</span>
             </div>
             <div class="allocation-details">
                 <div class="allocation-detail">
@@ -218,10 +225,8 @@ function displayTopMovers(stocks) {
                     </span>
                 </div>
                 <div class="allocation-detail">
-                    <span class="allocation-detail-label">Confidence</span>
-                    <span class="allocation-detail-value">${
-                      stock.confidence
-                    }%</span>
+                    <span class="allocation-detail-label">P(Up) 5d</span>
+                    <span class="allocation-detail-value">${pUpText(stock)}</span>
                 </div>
             </div>
         `;
@@ -268,14 +273,14 @@ async function analyzeStockByTicker(ticker) {
 function displayAnalysis(data) {
   const signalDiv = document.getElementById("tradingSignal");
   const decision = data.analysis.decision;
-  signalDiv.className = `trading-signal signal-${decision.toLowerCase()}`;
+  signalDiv.className = `trading-signal signal-${sigCls(decision)}`;
   const signalPaths =
     decision === "BUY"
       ? '<path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/>'
       : decision === "SELL"
       ? '<path d="M3 7l6 6 4-4 8 8"/><path d="M17 17h4v-4"/>'
       : '<path d="M5 12h14"/>';
-  signalDiv.innerHTML = `<svg class="trading-signal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${signalPaths}</svg><span>STRONG ${decision} SIGNAL</span>`;
+  signalDiv.innerHTML = `<svg class="trading-signal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${signalPaths}</svg><span>${sigLabel(decision)}</span>`;
 
   document.getElementById(
     "metricPrice"
@@ -318,6 +323,12 @@ function displayAnalysis(data) {
     signalsList.appendChild(div);
   });
 
+<<<<<<< HEAD
+=======
+  renderModelInsight(data.model);
+
+  // Charts
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
   createPriceChart(data.chart_data);
   createRSIChart(data.chart_data);
   createMACDChart(data.chart_data);
@@ -681,6 +692,7 @@ async function generatePortfolio() {
 
   showLoading("portfolioLoading");
   hideElement("portfolioResult");
+  document.getElementById("portfolioNotice").style.display = "none";
 
   try {
     const data = await apiCall("/portfolio/generate", {
@@ -692,11 +704,21 @@ async function generatePortfolio() {
     });
 
     if (data.success) {
+      if (data.result_type === "fallback") {
+        const note = document.getElementById("portfolioNotice");
+        note.textContent =
+          "Fallback suggestions: no stocks met all selected risk rules. " +
+          "These near-matches fail one or more rules; review each stock's reasons.";
+        note.style.display = "flex";
+      }
       displayPortfolio(data);
       hideLoading("portfolioLoading");
       showElement("portfolioResult");
     } else {
       hideLoading("portfolioLoading");
+      const note = document.getElementById("portfolioNotice");
+      note.innerHTML = `<span><strong>No portfolio:</strong> ${data.message}</span>`;
+      note.style.display = "flex";
       showToast(data.message, "warning");
     }
   } catch (error) {
@@ -723,6 +745,12 @@ function displayPortfolio(data) {
   document.getElementById("summaryStocks").textContent =
     data.summary.num_stocks;
 
+<<<<<<< HEAD
+=======
+  renderPortfolioExtras(data);
+
+  // Stock allocations
+>>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
   const container = document.getElementById("stockAllocations");
   container.innerHTML = "";
 
@@ -734,9 +762,9 @@ function displayPortfolio(data) {
             <div class="allocation-header">
                 <span class="allocation-ticker">${stock.ticker}</span>
                 <div style="display: flex; gap: 0.5rem; align-items: center;">
-                    <span class="allocation-signal">BUY ${
-                      stock.confidence
-                    }%</span>
+                    <span class="allocation-signal">${sigLabel(stock.signal)} · P(up) ${Math.round(
+                      stock.p_up * 100
+                    )}%</span>
                 </div>
             </div>
             <div class="allocation-details">
@@ -763,15 +791,33 @@ function displayPortfolio(data) {
                     )}%</span>
                 </div>
                 <div class="allocation-detail">
-                    <span class="allocation-detail-label">RSI</span>
-                    <span class="allocation-detail-value">${stock.rsi.toFixed(
-                      2
-                    )}</span>
+                    <span class="allocation-detail-label">Expected 5d return</span>
+                    <span class="allocation-detail-value">${(stock.mu * 100).toFixed(2)}% ± ${(
+      stock.sigma * 100
+    ).toFixed(2)}%</span>
+                </div>
+                <div class="allocation-detail">
+                    <span class="allocation-detail-label">Regime · Sector</span>
+                    <span class="allocation-detail-value">${stock.regime} · ${stock.sector}</span>
                 </div>
             </div>
         `;
 
     container.appendChild(card);
+
+    if (data.result_type === "fallback" && stock.fallback_reasons?.length) {
+      const details = card.querySelector(".allocation-details");
+      const fallbackNote = document.createElement("div");
+      fallbackNote.className = "allocation-detail";
+      const label = document.createElement("span");
+      label.className = "allocation-detail-label";
+      label.textContent = "Fallback criteria";
+      const reasons = document.createElement("span");
+      reasons.className = "allocation-detail-value";
+      reasons.textContent = stock.fallback_reasons.join("; ");
+      fallbackNote.append(label, reasons);
+      details.appendChild(fallbackNote);
+    }
   });
 }
 
@@ -794,13 +840,14 @@ async function scanMarket() {
       }
     }, 100);
 
-    const data = await apiCall(`/market-scan?type=${state.currentFilter}`);
+    const data = await apiCall("/market-scan?type=all");
 
     clearInterval(progressInterval);
     document.getElementById("progressFill").style.transform = "scaleX(1)";
 
     if (data.success) {
-      displayScanResults(data.results);
+      state.scanResults = data.results;
+      displayScanResults(state.scanResults);
       hideElement("scanProgress");
       showElement("scanResults");
     }
@@ -810,11 +857,30 @@ async function scanMarket() {
 }
 
 function displayScanResults(results) {
-  document.getElementById("resultsCount").textContent = results.length;
+  const signalByFilter = {
+    buy: "BUY",
+    sell: "SELL",
+    hold: "HOLD",
+  };
+  const expectedSignal = signalByFilter[state.currentFilter];
+  const visibleResults = expectedSignal
+    ? results.filter((stock) => stock.signal === expectedSignal)
+    : results;
+  document.getElementById("resultsCount").textContent = visibleResults.length;
 
   const buyList = document.getElementById("buyList");
   const sellList = document.getElementById("sellList");
   const holdList = document.getElementById("holdList");
+
+  const selectedListId = {
+    buy: "buyList",
+    sell: "sellList",
+    hold: "holdList",
+  }[state.currentFilter];
+  document.querySelectorAll(".scanner-column").forEach((column) => {
+    const list = column.querySelector(".stock-list");
+    column.hidden = state.currentFilter !== "all" && list.id !== selectedListId;
+  });
 
   buyList.innerHTML = "";
   sellList.innerHTML = "";
@@ -824,7 +890,7 @@ function displayScanResults(results) {
   let sellCount = 0;
   let holdCount = 0;
 
-  results.forEach((stock) => {
+  visibleResults.forEach((stock) => {
     const card = createScannerCard(stock);
 
     if (stock.signal === "BUY") {
@@ -863,7 +929,8 @@ function createScannerCard(stock) {
     2
   )}%</span>
             <span>RSI: ${stock.rsi.toFixed(1)}</span>
-            <span>Conf: ${stock.confidence}%</span>
+            <span>P(up) ${pUpText(stock)}</span>
+            <span>n=${stock.n}</span>
         </div>
     `;
 
