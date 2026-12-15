@@ -202,9 +202,11 @@ Honestly, we’re a different category. They show you data and you decide. We ou
 
 - Muhammad Abdur Rehman
    Project Work:
-
+data,indicators,API
 - Noor-Ul-Huda
    Project Work:
+  features,hmm,config
 
 - Ahmed Hussain
    Project Work:
+  bayes,csp,lp,portfolio
