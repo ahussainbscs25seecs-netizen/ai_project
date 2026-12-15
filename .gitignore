@@ -9,3 +9,5 @@ venv/
 .venv/
 # generated result tables
 reports/*.csv
+
+.idea/
