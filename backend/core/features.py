@@ -2,8 +2,7 @@
 features.py
 <<<<<<< HEAD
 
-=======
-===========
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 Converts a stock's raw OHLCV DataFrame into the discrete labels consumed by
 the HMM (hmm.py) and the Bayes net (bayes.py).
@@ -15,8 +14,8 @@ backtester.py) decides what the training window is.
 INPUT
 <<<<<<< HEAD
 
-=======
------
+
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 DataFrame with a DatetimeIndex (oldest -> newest) and columns
 Open, High, Low, Close, Volume. At least MIN_ROWS (500) rows by default.
@@ -24,8 +23,8 @@ Open, High, Low, Close, Volume. At least MIN_ROWS (500) rows by default.
 PUBLIC FUNCTIONS
 <<<<<<< HEAD
 
-=======
-----------------
+
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 add_indicators(df)                  -> df + indicator columns (warm-up rows dropped)
 fit_bins(train_df)                  -> edges (plain dict, JSON-serialisable)
@@ -39,8 +38,7 @@ save_edges(edges, path) / load_edges(path)
 RULES THIS FILE ENFORCES
 <<<<<<< HEAD
 
-=======
-------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 1. Bin edges (and the Up threshold) are learned from TRAINING data only
    (fit_bins). Applying edges to later data never changes them, so no
@@ -64,11 +62,10 @@ import pandas as pd
 # Settings (move to config.py if the group prefers; defaults live here so the
 # file works standalone)
 
-=======
-# --------------------------------------------------------------------------
+
 # Settings (move to config.py if the group prefers; defaults live here so the
 # file works standalone)
-# --------------------------------------------------------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 MIN_ROWS = 500                      # minimum clean trading days
 REQUIRED_COLS = ["Open", "High", "Low", "Close", "Volume"]
@@ -111,10 +108,8 @@ class InsufficientDataError(ValueError):
 
 # Validation
 
-=======
-# --------------------------------------------------------------------------
 # Validation
-# --------------------------------------------------------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def _validate(df: pd.DataFrame, min_rows: int) -> pd.DataFrame:
     if not isinstance(df, pd.DataFrame):
@@ -157,10 +152,8 @@ def _validate(df: pd.DataFrame, min_rows: int) -> pd.DataFrame:
 
 # Step 1: indicators
 
-=======
-# --------------------------------------------------------------------------
 # Step 1: indicators
-# --------------------------------------------------------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def add_indicators(df: pd.DataFrame, min_rows: int = MIN_ROWS) -> pd.DataFrame:
     """
@@ -228,10 +221,10 @@ def _ensure_indicators(df: pd.DataFrame) -> pd.DataFrame:
 
 # Step 2: learn bin edges (TRAINING DATA ONLY)
 
-=======
-# --------------------------------------------------------------------------
+
+
 # Step 2: learn bin edges (TRAINING DATA ONLY)
-# --------------------------------------------------------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def fit_bins(train_df: pd.DataFrame, min_rows: int = MIN_ROWS) -> dict:
     """
@@ -298,10 +291,9 @@ def _pcts(x: np.ndarray, pcts) -> list:
 
 # Step 3a: HMM observations
 
-=======
-# --------------------------------------------------------------------------
+
 # Step 3a: HMM observations
-# --------------------------------------------------------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def make_hmm_obs(df: pd.DataFrame, edges: dict, n_symbols: int = 5):
     """
@@ -313,8 +305,7 @@ def make_hmm_obs(df: pd.DataFrame, edges: dict, n_symbols: int = 5):
     Returns
 <<<<<<< HEAD
    
-=======
-    -------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
     obs   : np.ndarray of int, one value per trading day (oldest -> newest)
     dates : DatetimeIndex aligned with obs
@@ -339,10 +330,9 @@ def make_hmm_obs(df: pd.DataFrame, edges: dict, n_symbols: int = 5):
 
 # Step 3b: Bayes-net evidence
 
-=======
-# --------------------------------------------------------------------------
+
 # Step 3b: Bayes-net evidence
-# --------------------------------------------------------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def make_evidence(df: pd.DataFrame, edges: dict) -> pd.DataFrame:
     """
@@ -380,10 +370,9 @@ def make_evidence(df: pd.DataFrame, edges: dict) -> pd.DataFrame:
 
 # Targets for Bayes-net training
 
-=======
-# --------------------------------------------------------------------------
+
 # Targets for Bayes-net training
-# --------------------------------------------------------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def _forward_return(df: pd.DataFrame, horizon: int) -> pd.Series:
     """horizon-day-ahead simple return; the last `horizon` rows (unknown) are dropped."""
@@ -430,10 +419,9 @@ def train_index_with_embargo(index: pd.DatetimeIndex, train_end, horizon: int = 
 
 # Persistence helpers
 
-=======
-# --------------------------------------------------------------------------
+
 # Persistence helpers
-# --------------------------------------------------------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def save_edges(edges: dict, path: str) -> None:
     with open(path, "w") as f:
@@ -449,10 +437,9 @@ def load_edges(path: str) -> dict:
 
 # Self-test on synthetic prices:  python features.py
 
-=======
-# --------------------------------------------------------------------------
+
 # Self-test on synthetic prices:  python features.py
-# --------------------------------------------------------------------------
+
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def _synthetic_prices(n: int = 900, seed: int = 7) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
@@ -489,8 +476,8 @@ if __name__ == "__main__":
 
 <<<<<<< HEAD
     #checks 
-=======
-    # --- checks ---
+
+    #  checks
 >>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
     # 1. no look-ahead: indicators on truncated data equal those on full data
     cut = raw.iloc[:700]
