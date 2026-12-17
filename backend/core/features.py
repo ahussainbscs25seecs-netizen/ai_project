@@ -1,116 +1,40 @@
-"""
-features.py
-<<<<<<< HEAD
-
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
-Converts a stock's raw OHLCV DataFrame into the discrete labels consumed by
-the HMM (hmm.py) and the Bayes net (bayes.py).
-
-This module makes NO predictions and NO decisions, and downloads NOTHING.
-Data comes from data_loader.py; the caller (train.py / agent.py /
-backtester.py) decides what the training window is.
-
-INPUT
-<<<<<<< HEAD
-
-
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
-DataFrame with a DatetimeIndex (oldest -> newest) and columns
-Open, High, Low, Close, Volume. At least MIN_ROWS (500) rows by default.
-
-PUBLIC FUNCTIONS
-<<<<<<< HEAD
-
-
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
-add_indicators(df)                  -> df + indicator columns (warm-up rows dropped)
-fit_bins(train_df)                  -> edges (plain dict, JSON-serialisable)
-make_hmm_obs(df, edges, n_symbols)  -> (obs int array, dates)   for hmm.py
-make_evidence(df, edges)            -> DataFrame of labels      for bayes.py
-make_forward_returns(df, horizon)   -> Series of 5-day returns  for bayes.py (mu, sigma)
-make_labels(df, edges, horizon)     -> Series of "Up"/"Down"    for bayes.py training
-train_index_with_embargo(...)       -> training dates minus last `horizon` days
-save_edges(edges, path) / load_edges(path)
-
-RULES THIS FILE ENFORCES
-<<<<<<< HEAD
-
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
-1. Bin edges (and the Up threshold) are learned from TRAINING data only
-   (fit_bins). Applying edges to later data never changes them, so no
-   test-period leakage.
-2. Every rolling/EWM window looks backward only. The indicator at day t
-   uses days <= t.
-3. Warm-up rows (where an indicator is not yet defined) are DROPPED, never
-   filled with 0.
-4. Dates are preserved on every output so results can be aligned to days.
-5. The regime label is NOT produced here (that is hmm.py's output).
-"""
-
 import json
 import warnings
 
 import numpy as np
 import pandas as pd
 
-<<<<<<< HEAD
-
-# Settings (move to config.py if the group prefers; defaults live here so the
-# file works standalone)
-
-
-# Settings (move to config.py if the group prefers; defaults live here so the
-# file works standalone)
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
-MIN_ROWS = 500                      # minimum clean trading days
+# Requires at least 500 rows of history before computing features.
+MIN_ROWS = 500
 REQUIRED_COLS = ["Open", "High", "Low", "Close", "Volume"]
 
-VOL_WINDOW = 20                     # rolling volatility / volume average
+VOL_WINDOW = 20
 SMA_FAST, SMA_SLOW = 5, 20
 RSI_PERIOD = 14
 MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
 
-# Return bins for HMM V1 (5 symbols): percentiles of the stock's own returns
-RET5_PCTS = [10, 35, 65, 90]        # -> Big down, Down, Flat, Up, Big up
-# Return and volatility bins for HMM V2 (3 x 3 = 9 symbols)
+RET5_PCTS = [10, 35, 65, 90]
 RET3_PCTS = [100 / 3, 200 / 3]
 VOL3_PCTS = [100 / 3, 200 / 3]
-RSI_PCTS = [100 / 3, 200 / 3]       # -> Low, Mid, High
+RSI_PCTS = [100 / 3, 200 / 3]
 
-# Volume ratio (volume / 20-day average): fixed bands from the design
 VOLUME_LOW, VOLUME_HIGH = 0.8, 1.5
-# Trend: relative gap (SMA5 - SMA20) / SMA20 inside +-band counts as Flat
 TREND_FLAT_BAND = 0.005
 
-# Label definition for the Bayes net target
-LABEL_HORIZON = 5                   # trading days ahead
-LABEL_THRESH_MULT = 0.5             # "Up" = move > 0.5 * daily_std * sqrt(horizon)
-                                    # (tune 0.3-0.7 on validation)
+LABEL_HORIZON = 5
+LABEL_THRESH_MULT = 0.5
 
-# A daily |return| above this is almost surely a data error
-# (PSX daily limit is about 7.5%)
 MAX_ABS_RET = 0.20
 
 RET5_NAMES = ["Big down", "Down", "Flat", "Up", "Big up"]
 RSI_NAMES = ["Low", "Mid", "High"]
 
 
+# Raised when the data is too short or malformed.
 class InsufficientDataError(ValueError):
-    """Raised when the DataFrame is too short or malformed."""
+    pass
 
 
-<<<<<<< HEAD
-
-# Validation
-
-# Validation
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def _validate(df: pd.DataFrame, min_rows: int) -> pd.DataFrame:
     if not isinstance(df, pd.DataFrame):
         raise InsufficientDataError("Input must be a pandas DataFrame.")
@@ -136,7 +60,6 @@ def _validate(df: pd.DataFrame, min_rows: int) -> pd.DataFrame:
     if (out["Close"] <= 0).any():
         raise InsufficientDataError("Non-positive Close prices found.")
 
-    # Unadjusted splits look like huge one-day moves and corrupt bins/regimes
     daily = out["Close"].pct_change().abs()
     if (daily > MAX_ABS_RET).any():
         bad = daily[daily > MAX_ABS_RET].index[0].date()
@@ -148,28 +71,19 @@ def _validate(df: pd.DataFrame, min_rows: int) -> pd.DataFrame:
     return out
 
 
-<<<<<<< HEAD
-
-# Step 1: indicators
-
-# Step 1: indicators
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
+# Adds the indicator columns and drops the warm-up rows.
 def add_indicators(df: pd.DataFrame, min_rows: int = MIN_ROWS) -> pd.DataFrame:
-    """
-    Add: ret, vol20, sma5, sma20, rsi, macd, macd_signal, macd_hist, vol_ratio.
-    Rows where any indicator is undefined (warm-up) are dropped.
-    """
     out = _validate(df, min_rows)
     close, volume = out["Close"], out["Volume"].astype(float)
 
+    # Computes the daily return and its 20-day volatility.
     out["ret"] = close.pct_change()
     out["vol20"] = out["ret"].rolling(VOL_WINDOW, min_periods=VOL_WINDOW).std()
 
     out["sma5"] = close.rolling(SMA_FAST, min_periods=SMA_FAST).mean()
     out["sma20"] = close.rolling(SMA_SLOW, min_periods=SMA_SLOW).mean()
 
-    # RSI (Wilder smoothing)
+    # Computes RSI from smoothed average gains and losses.
     delta = close.diff()
     gain = delta.clip(lower=0.0)
     loss = -delta.clip(upper=0.0)
@@ -177,13 +91,10 @@ def add_indicators(df: pd.DataFrame, min_rows: int = MIN_ROWS) -> pd.DataFrame:
     avg_loss = loss.ewm(alpha=1 / RSI_PERIOD, min_periods=RSI_PERIOD, adjust=False).mean()
     rs = avg_gain / avg_loss.replace(0.0, np.nan)
     rsi = 100.0 - 100.0 / (1.0 + rs)
-    # no losses at all -> RSI = 100
     rsi = rsi.where(~((avg_loss == 0.0) & avg_gain.notna()), 100.0)
-    # no gains AND no losses (flat, illiquid stretch) -> neutral 50
     rsi = rsi.where(~((avg_loss == 0.0) & (avg_gain == 0.0)), 50.0)
     out["rsi"] = rsi
 
-    # MACD
     ema_fast = close.ewm(span=MACD_FAST, min_periods=MACD_FAST, adjust=False).mean()
     ema_slow = close.ewm(span=MACD_SLOW, min_periods=MACD_SLOW, adjust=False).mean()
     out["macd"] = ema_fast - ema_slow
@@ -192,7 +103,6 @@ def add_indicators(df: pd.DataFrame, min_rows: int = MIN_ROWS) -> pd.DataFrame:
     ).mean()
     out["macd_hist"] = out["macd"] - out["macd_signal"]
 
-    # Volume ratio: today's volume / trailing 20-day average (includes today)
     avg_vol = volume.rolling(VOL_WINDOW, min_periods=VOL_WINDOW).mean()
     out["vol_ratio"] = volume / avg_vol.replace(0.0, np.nan)
 
@@ -207,33 +117,15 @@ def add_indicators(df: pd.DataFrame, min_rows: int = MIN_ROWS) -> pd.DataFrame:
     return out
 
 
+# Accepts either raw price data or data that already has indicators.
 def _ensure_indicators(df: pd.DataFrame) -> pd.DataFrame:
-    """Accept either a raw OHLCV frame or one already passed through add_indicators."""
     needed = {"ret", "vol20", "sma5", "sma20", "rsi", "macd_hist", "vol_ratio"}
     if needed.issubset(df.columns):
         return df
-    # Short windows are allowed here (e.g. backtester); the 500-row rule is
-    # enforced at fit_bins / training time.
     return add_indicators(df, min_rows=SMA_SLOW + MACD_SLOW + MACD_SIGNAL + 1)
 
 
-<<<<<<< HEAD
-
-# Step 2: learn bin edges (TRAINING DATA ONLY)
-
-
-
-# Step 2: learn bin edges (TRAINING DATA ONLY)
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def fit_bins(train_df: pd.DataFrame, min_rows: int = MIN_ROWS) -> dict:
-    """
-    Learn per-stock cut points and the per-stock "Up" threshold from the
-    training window.
-
-    Returns a plain dict of floats/lists, so it can be saved as JSON.
-    Pass ONLY training rows here; never the full history including the test period.
-    """
     if not {"ret", "vol20", "rsi"}.issubset(train_df.columns):
         feats = add_indicators(train_df, min_rows=min_rows)
     else:
@@ -243,6 +135,7 @@ def fit_bins(train_df: pd.DataFrame, min_rows: int = MIN_ROWS) -> dict:
     vol = feats["vol20"].to_numpy()
     rsi = feats["rsi"].to_numpy()
 
+    # Learns the cut points and the Up threshold from the training rows only.
     edges = {
         "ret5": _pcts(ret, RET5_PCTS),
         "ret3": _pcts(ret, RET3_PCTS),
@@ -251,14 +144,12 @@ def fit_bins(train_df: pd.DataFrame, min_rows: int = MIN_ROWS) -> dict:
         "volume_low": VOLUME_LOW,
         "volume_high": VOLUME_HIGH,
         "trend_flat_band": TREND_FLAT_BAND,
-        # per-stock "Up" threshold: half a typical 5-day swing, training data only
         "label_thresh": float(LABEL_THRESH_MULT * np.std(ret) * np.sqrt(LABEL_HORIZON)),
         "n_train_rows": int(len(feats)),
         "train_start": str(feats.index[0].date()),
         "train_end": str(feats.index[-1].date()),
     }
 
-    # duplicate cut points -> one bin can never occur (common on illiquid stocks)
     for key in ("ret5", "ret3", "vol3", "rsi3"):
         cuts = edges[key]
         if len(set(cuts)) < len(cuts):
@@ -275,41 +166,20 @@ def _validate_enriched(df: pd.DataFrame, min_rows: int) -> pd.DataFrame:
             f"Insufficient data: {len(df)} rows, need at least {min_rows}."
         )
     out = df.dropna(subset=["ret", "vol20", "rsi"])
-    if len(out) < min_rows - 60:   # allow for indicator warm-up already dropped
+    if len(out) < min_rows - 60:
         raise InsufficientDataError("Too few valid indicator rows to fit bins.")
     return out
 
 
+# Computes percentile cut points that never decrease.
 def _pcts(x: np.ndarray, pcts) -> list:
-    """Percentile cut points, forced to be non-decreasing."""
     cuts = np.percentile(x, pcts)
     cuts = np.maximum.accumulate(cuts)
     return [float(c) for c in cuts]
 
 
-<<<<<<< HEAD
-
-# Step 3a: HMM observations
-
-
-# Step 3a: HMM observations
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
+# Turns each day into a numeric symbol for the HMM.
 def make_hmm_obs(df: pd.DataFrame, edges: dict, n_symbols: int = 5):
-    """
-    Build the integer observation sequence for hmm.py.
-
-    n_symbols = 5 : V1, return bin only (0 Big down ... 4 Big up)
-    n_symbols = 9 : V2, return bin (3) * 3 + volatility bin (3)
-
-    Returns
-<<<<<<< HEAD
-   
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
-    obs   : np.ndarray of int, one value per trading day (oldest -> newest)
-    dates : DatetimeIndex aligned with obs
-    """
     feats = _ensure_indicators(df)
 
     if n_symbols == 5:
@@ -326,23 +196,8 @@ def make_hmm_obs(df: pd.DataFrame, edges: dict, n_symbols: int = 5):
     return obs, feats.index
 
 
-<<<<<<< HEAD
-
-# Step 3b: Bayes-net evidence
-
-
-# Step 3b: Bayes-net evidence
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
+# Labels the RSI, MACD, trend and volume of each day as text evidence for bayes.py.
 def make_evidence(df: pd.DataFrame, edges: dict) -> pd.DataFrame:
-    """
-    Label DataFrame for bayes.py with columns:
-      RSI    : Low / Mid / High   (stock's own percentiles)
-      MACD   : Bullish / Bearish  (histogram > 0)
-      Trend  : Up / Flat / Down   (SMA5 vs SMA20, +-band = Flat)
-      Volume : Low / Normal / High
-    Regime is NOT included; it comes from hmm.py.
-    """
     feats = _ensure_indicators(df)
 
     rsi_idx = np.digitize(feats["rsi"].to_numpy(), edges["rsi3"])
@@ -366,39 +221,23 @@ def make_evidence(df: pd.DataFrame, edges: dict) -> pd.DataFrame:
     )
 
 
-<<<<<<< HEAD
-
-# Targets for Bayes-net training
-
-
-# Targets for Bayes-net training
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def _forward_return(df: pd.DataFrame, horizon: int) -> pd.Series:
-    """horizon-day-ahead simple return; the last `horizon` rows (unknown) are dropped."""
     feats = _ensure_indicators(df)
     close = feats["Close"]
+    # The forward return compares the close a few days ahead with today's close.
     fwd = close.shift(-horizon) / close - 1.0
     return fwd.iloc[:-horizon] if horizon > 0 else fwd
 
 
+# Returns the actual future return that bayes.py uses for mu and sigma.
 def make_forward_returns(df: pd.DataFrame, horizon: int = LABEL_HORIZON) -> pd.Series:
-    """Actual horizon-day return (e.g. 0.04 = +4%). bayes.py uses it for mu and sigma."""
     fwd = _forward_return(df, horizon)
     fwd.name = "fwd_ret"
     return fwd
 
 
+# Labels each day Up if the future return beats the stock's own threshold, otherwise Down.
 def make_labels(df: pd.DataFrame, edges: dict, horizon: int = LABEL_HORIZON) -> pd.Series:
-    """
-    "Up" if the horizon-day return exceeds this stock's own threshold
-    (edges["label_thresh"], learned from training data), else "Down".
-    The last `horizon` rows have no known outcome and are dropped.
-
-    NOTE for the caller: horizon-day labels overlap, so leave a gap of `horizon`
-    days between the last training row and the first validation/test row
-    (see train_index_with_embargo).
-    """
     fwd = _forward_return(df, horizon)
     labels = pd.Series(
         np.where(fwd > edges["label_thresh"], "Up", "Down"),
@@ -409,20 +248,11 @@ def make_labels(df: pd.DataFrame, edges: dict, horizon: int = LABEL_HORIZON) -> 
 
 
 def train_index_with_embargo(index: pd.DatetimeIndex, train_end, horizon: int = LABEL_HORIZON):
-    """Training dates up to train_end, minus the last `horizon` days, whose labels
-    look into the next period. Use this instead of slicing by hand."""
+    # Drops the last few training days so their labels do not reach into the test period.
     idx = index[index <= pd.Timestamp(train_end)]
     return idx[:-horizon] if horizon > 0 else idx
 
 
-<<<<<<< HEAD
-
-# Persistence helpers
-
-
-# Persistence helpers
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def save_edges(edges: dict, path: str) -> None:
     with open(path, "w") as f:
         json.dump(edges, f, indent=2)
@@ -433,14 +263,6 @@ def load_edges(path: str) -> dict:
         return json.load(f)
 
 
-<<<<<<< HEAD
-
-# Self-test on synthetic prices:  python features.py
-
-
-# Self-test on synthetic prices:  python features.py
-
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 def _synthetic_prices(n: int = 900, seed: int = 7) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     rets = rng.normal(0.0004, 0.015, n)
@@ -474,12 +296,6 @@ if __name__ == "__main__":
     print(ev.tail(3))
     print("labels:", lab.value_counts().to_dict(), " rows:", len(lab))
 
-<<<<<<< HEAD
-    #checks 
-
-    #  checks
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
-    # 1. no look-ahead: indicators on truncated data equal those on full data
     cut = raw.iloc[:700]
     f_cut, f_full = add_indicators(cut), add_indicators(raw)
     common = f_cut.index
@@ -487,29 +303,21 @@ if __name__ == "__main__":
         f_cut[["rsi", "macd_hist", "vol20", "vol_ratio"]].to_numpy(),
         f_full.loc[common, ["rsi", "macd_hist", "vol20", "vol_ratio"]].to_numpy(),
     ), "look-ahead detected"
-    # 2. no NaNs, aligned lengths
     assert not feats.isna().any().any()
     assert len(obs5) == len(ev) == len(feats)
-    # 3. labels drop the unknown tail
     assert lab.index[-1] < raw.index[-1]
-    # 4. edges only from the training window
     assert edges["train_end"] <= str(raw.index[int(len(raw) * 0.7) - 1].date())
-    # 5. short data is rejected
     try:
         add_indicators(raw.iloc[:100])
         raise SystemExit("short data was not rejected")
     except InsufficientDataError as e:
         print("short-data check OK:", e)
-    # 6. labels and forward returns cover the same dates
     assert lab.index.equals(fwd.index)
-    # 7. labels agree with the threshold
     assert ((fwd > edges["label_thresh"]).to_numpy() == (lab == "Up").to_numpy()).all()
-    # 8. threshold is positive and the Up rate is reasonable (not 0% or 100%)
     assert edges["label_thresh"] > 0
     up_rate = (lab == "Up").mean()
     print(f"label_thresh={edges['label_thresh']:.4f}  Up rate={up_rate:.2%}")
     assert 0.1 < up_rate < 0.6
-    # 9. embargo removes exactly `horizon` rows
     tr_end = raw.index[int(len(raw) * 0.7) - 1]
     emb = train_index_with_embargo(feats.index, tr_end)
     assert len(emb) == (feats.index <= tr_end).sum() - LABEL_HORIZON

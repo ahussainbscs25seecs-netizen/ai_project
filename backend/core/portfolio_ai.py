@@ -1,19 +1,17 @@
-"""
-portfolio_ai.py - Portfolio builder:  Bayes outputs -> CSP (who is eligible)
--> LP (how much each) -> whole shares.   Risk tolerance = Conservative / Moderate / Aggressive.
-"""
 import math
 from numbers import Real
 
 from . import config, csp, lp_allocator
 
 
+# Builds a risk-profiled stock portfolio from the model reports.
 class PortfolioAI:
     def __init__(self, engine, universe):
         self.engine = engine
         self.universe = list(universe)
 
     @staticmethod
+    # Checks that a report has complete, finite values and a positive outlook so it can be used as a candidate.
     def _has_valid_fallback_data(report):
         numeric_fields = (
             "price", "mu", "sigma", "p_up", "strength", "confidence", "rsi", "macd",
@@ -43,6 +41,7 @@ class PortfolioAI:
         )
 
     @staticmethod
+    # Collects the rule and model-trust reasons a near-match stock falls short.
     def _fallback_reasons(report, profile):
         reasons = csp.eligibility_reasons(report, profile)
         if not report.get("csp_pass", True):
@@ -52,6 +51,7 @@ class PortfolioAI:
         return reasons
 
     @staticmethod
+    # Ranks near-match stocks by rules broken, probability gap, regime mismatch and strength.
     def _fallback_rank(report, profile):
         reasons = csp.eligibility_reasons(report, profile)
         p_up_gap = max(0.0, profile["min_p_up"] - report["p_up"])
@@ -69,13 +69,14 @@ class PortfolioAI:
             -strength,
         )
 
+    # Selects eligible stocks, sizes them with linear programming and converts the weights into whole shares.
     def generate_portfolio(self, budget, risk_level="moderate", reports=None):
         profile = config.RISK_PROFILES[risk_level]
         reports = reports if reports is not None else self.engine.scan(
             self.universe, risk_level=risk_level
         )
 
-        # 1) Prefer stocks that meet every rule; only then consider near-matches.
+        # Prefers stocks that meet every rule and uses near-matches only when none do.
         strict_cands = [
             r for r in reports
             if self._has_valid_fallback_data(r) and csp.eligible(r, profile)
@@ -93,23 +94,24 @@ class PortfolioAI:
         else:
             cands.sort(key=lambda r: r["strength"], reverse=True)
 
+        # Returns an empty result when no stock qualifies.
         if not cands:
             return {"success": False, "stocks": [], "summary": {},
                     "result_type": "none",
                     "message": f"No stock passes the {risk_level} rules right now "
                                f"(model signals are not strong enough). Staying in cash is a valid answer."}
 
-        # 2) CSP step B: backtracking pick under max-names and sector limits.
+        # Picks the stocks that fit the name and sector limits.
         chosen = csp.select_portfolio(cands, profile["max_names"], profile["per_sector"])
 
-        # 3) LP: maximise expected 5-day return under risk budget and caps.
+        # Allocates weights with linear programming under a risk budget based on the median sigma.
         mu = [c["mu"] for c in chosen]
         sg = [c["sigma"] for c in chosen]
-        sig_ref = sorted(c["sigma"] for c in cands)[len(cands) // 2]  # median sigma
+        sig_ref = sorted(c["sigma"] for c in cands)[len(cands) // 2]
         risk_limit = profile["risk_factor"] * sig_ref
         w, status = lp_allocator.allocate(mu, sg, profile["cap"], risk_limit)
 
-        # 4) Convert weights to whole shares.
+        # Converts the weights into whole shares and builds one entry per stock.
         items, invested = [], 0.0
         for c, wi in zip(chosen, w):
             shares = int(budget * wi / c["price"]) if c["price"] > 0 else 0
@@ -129,6 +131,7 @@ class PortfolioAI:
         for it in items:
             it["allocation_percent"] = it["investment"] / budget * 100
 
+        # Computes the portfolio's expected return and risk from the invested weights.
         exp_ret = sum(it["investment"] / budget * it["mu"] for it in items)
         risk5 = sum(it["investment"] / budget * it["sigma"] for it in items)
         message = (
@@ -140,6 +143,7 @@ class PortfolioAI:
                 f"Fallback portfolio of {len(items)} near-match stocks; "
                 "one or more selected rules were not met"
             )
+        # Returns the portfolio together with its summary statistics.
         return {
             "success": bool(items),
             "result_type": result_type if items else "none",

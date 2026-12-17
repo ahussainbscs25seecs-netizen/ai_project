@@ -1,18 +1,9 @@
-"""
-csp.py - Constraint Satisfaction (course week 10).
-
-1) check_stock(): is the model trustworthy for this stock today?
-   (variables = rules, each is a constraint; a stock passes if all hold)
-2) select_portfolio(): backtracking search that picks WHICH stocks are
-   eligible for a portfolio under the risk profile (max names, sector limit).
-   The LP then decides HOW MUCH to put in each.
-"""
 import numpy as np
 from . import config
 
 
+# Measures how often the regime switched recently and how long the current one has held.
 def regime_stability(path, window=None):
-    """path = Viterbi state path (offline). Returns (switches_in_window, current_run)."""
     window = window or config.REGIME_WINDOW
     path = np.asarray(path)
     tail = path[-window:]
@@ -25,22 +16,9 @@ def regime_stability(path, window=None):
     return switches, run
 
 
-<<<<<<< HEAD
-def check_stock(n, n_rows, switches, run, p_up=None, min_p_up=0.0):
-    """Returns (passed, reasons). Every failed rule adds a plain-language reason."""
-    reasons = []
-    if n_rows < config.MIN_ROWS:
-        reasons.append(f"Only {n_rows} rows of history (need {config.MIN_ROWS})")
-    if n < config.MIN_N:
-        reasons.append(f"Only {n} similar past days (need {config.MIN_N})")
-    if switches > config.REGIME_MAX_SWITCHES:
-        reasons.append(f"Regime unstable: {switches} switches in last {config.REGIME_WINDOW} days")
-    if run < config.REGIME_MIN_RUN:
-        reasons.append(f"Regime only held {run} day(s) (need {config.REGIME_MIN_RUN})")
-=======
+# Checks the model-trust rules for a stock and records a reason for every rule that fails.
 def check_stock(n, n_rows, switches, run, min_n, regime_max_switches,
                 regime_min_run, p_up=None, min_p_up=0.0):
-    """Returns (passed, reasons). Every failed rule adds a plain-language reason."""
     reasons = []
     if n_rows < config.CSP_MIN_ROWS:
         reasons.append(f"Only {n_rows} rows of history (need {config.CSP_MIN_ROWS})")
@@ -50,26 +28,13 @@ def check_stock(n, n_rows, switches, run, min_n, regime_max_switches,
         reasons.append(f"Regime unstable: {switches} switches in last {config.REGIME_WINDOW} days")
     if run < regime_min_run:
         reasons.append(f"Regime only held {run} day(s) (need {regime_min_run})")
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
     if p_up is not None and p_up < min_p_up:
         reasons.append(f"P(up) {p_up:.0%} below minimum {min_p_up:.0%}")
     return (len(reasons) == 0), reasons
 
 
-<<<<<<< HEAD
-def eligible(report, profile):
-    """Portfolio-level eligibility of one analysed stock for a risk profile."""
-    r = report
-    if r["signal"] not in profile["signals"]:
-        return False
-    if r["mu"] <= 0 or r["p_up"] < profile["min_p_up"]:
-        return False
-    if profile.get("avoid_bear") and r["regime"] in ("Bear", "Uncertain"):
-        return False
-    return True
-=======
+# Lists every portfolio rule a report breaks for the chosen risk profile.
 def eligibility_reasons(report, profile):
-    """Return portfolio-level rules a report does not satisfy."""
     r = report
     reasons = []
     if r["signal"] not in profile["signals"]:
@@ -83,38 +48,33 @@ def eligibility_reasons(report, profile):
     return reasons
 
 
+# Treats a stock as eligible only when it breaks no portfolio rule.
 def eligible(report, profile):
-    """Portfolio-level eligibility of one analysed stock for a risk profile."""
     return not eligibility_reasons(report, profile)
->>>>>>> c265a25 (Uploaded MOdel necessary files and folders)
 
 
+# Searches by backtracking for the largest candidate set within the name and sector limits.
 def select_portfolio(candidates, max_names, per_sector):
-    """
-    Backtracking CSP. Variables: candidates (already ranked best-first).
-    Domain: {take, skip}. Constraints: <= max_names total, <= per_sector per sector.
-    Bound: a branch that cannot beat the best selection found so far is pruned.
-    Returns the chosen list (best-first order kept).
-    """
     best = []
 
+    # Explores taking or skipping each candidate and prunes branches that cannot beat the best set.
     def bt(i, chosen, counts):
         nonlocal best
         if len(chosen) > len(best):
             best = list(chosen)
         if len(chosen) == max_names or i == len(candidates):
             return
-        if len(chosen) + (len(candidates) - i) <= len(best):      # cannot improve
+        if len(chosen) + (len(candidates) - i) <= len(best):
             return
         c = candidates[i]
         sec = config.sector_of(c["ticker"])
-        if counts.get(sec, 0) < per_sector:                        # value 1: take
+        if counts.get(sec, 0) < per_sector:
             counts[sec] = counts.get(sec, 0) + 1
             chosen.append(c)
             bt(i + 1, chosen, counts)
             chosen.pop()
             counts[sec] -= 1
-        if len(best) < max_names:                                  # value 0: skip
+        if len(best) < max_names:
             bt(i + 1, chosen, counts)
 
     bt(0, [], {})
